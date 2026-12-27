@@ -232,6 +232,18 @@ async function refreshDoctor() {
     ? `Setup (${okCount}/${doc.checks.length})`
     : `Ready (${okCount}/${doc.checks.length})`;
 
+  const missing = doc.checks.filter((c) => c.status === 'error');
+  const notice = document.getElementById('setup-notice');
+  if (notice) {
+    if (missing.length > 0) {
+      document.getElementById('setup-notice-text').textContent =
+        `Setup required: ${missing.map((m) => m.name).join(', ')} not ready.`;
+      notice.classList.remove('hidden');
+    } else {
+      notice.classList.add('hidden');
+    }
+  }
+
   const list = document.getElementById('doctor-list');
   if (list) {
     list.innerHTML = doc.checks

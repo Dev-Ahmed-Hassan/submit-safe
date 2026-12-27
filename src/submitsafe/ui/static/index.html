@@ -38,6 +38,11 @@
         <p class="view-desc">Verify rubric rules, secrets, paths, and clean-room build in a staging copy. Source files are never modified.</p>
       </div>
 
+      <div id="setup-notice" class="panel hidden" style="margin-bottom:12px; padding:9px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; border-color:var(--err)">
+        <span id="setup-notice-text" style="font-size:12px; color:var(--err)"></span>
+        <button type="button" class="text-link" onclick="openSettings()">View setup steps</button>
+      </div>
+
       <div class="panel">
         <div class="panel-section">
           <label class="field-label" for="project-path">Project directory</label>
