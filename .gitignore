@@ -1,0 +1,75 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Testing & linting
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets & local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local SQLite databases & caches
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+
+# SubmitSafe runtime staging & outputs
+submitsafe_output/
+*_submitsafe_output/
+.submitsafe/
+staging/
+eval/results/
+tests/sample_assignments/
+READINESS_REPORT.md
+run_trace.json
+DRAFT_INCOMPLETE_*.zip
+*.log
+
+# Local planning notes & course materials (keep README.md tracked)
+PLAN.md
+VERIFICATION_CHECKLIST.md
+materials/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

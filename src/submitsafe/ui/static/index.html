@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubmitSafe</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">SubmitSafe</div>
+
+    <nav class="steps-nav" aria-label="Progress">
+      <span class="step-link active" id="nav-1">1. Select</span>
+      <span class="step-sep">/</span>
+      <span class="step-link" id="nav-2">2. Review</span>
+      <span class="step-sep">/</span>
+      <span class="step-link" id="nav-3">3. Export</span>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="btn btn-quiet" onclick="openSettings()" title="Environment diagnostics & configuration">
+        <span class="status-dot" id="health-dot"></span>
+        <span id="health-label">Checking</span>
+      </button>
+      <button class="btn btn-quiet" id="theme-btn" onclick="toggleTheme()">Dark</button>
+      <button class="btn btn-quiet" onclick="openSettings()">Settings</button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ================================================================ -->
+    <!-- VIEW 1: SELECT PROJECT & RUBRIC                                  -->
+    <!-- ================================================================ -->
+    <section id="view-select">
+      <div class="view-header">
+        <h1 class="view-title">Pre-submission check</h1>
+        <p class="view-desc">Verify rubric rules, secrets, paths, and clean-room build in a staging copy. Source files are never modified.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-section">
+          <label class="field-label" for="project-path">Project directory</label>
+          <p class="field-help">Local path to your assignment folder.</p>
+          <div class="input-row">
+            <input type="text" id="project-path" class="mono" placeholder="/path/to/assignment" />
+            <button type="button" class="btn btn-default" onclick="openPicker('folder')">Browse</button>
+          </div>
+          <div id="auto-rubric-note" class="muted hidden" style="margin-top:6px; color:var(--ok)"></div>
+        </div>
+
+        <div class="panel-section">
+          <label class="field-label" for="rubric-path">Rubric PDF</label>
+          <p class="field-help">Assignment specification or grading rubric PDF.</p>
+          <div class="input-row">
+            <input type="text" id="rubric-path" class="mono" placeholder="/path/to/rubric.pdf" />
+            <button type="button" class="btn btn-default" onclick="openPicker('pdf')">Browse</button>
+          </div>
+          <div class="drop-row" id="pdf-dropzone">
+            <span id="dropzone-label">Or drop a PDF file here to upload</span>
+            <span style="font-weight:500">Choose file</span>
+            <input type="file" id="rubric-file" accept=".pdf" />
+          </div>
+        </div>
+
+        <div class="panel-section" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--subtle); border-radius:0 0 var(--radius) var(--radius)">
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--fg-secondary); cursor:pointer">
+            <input type="checkbox" id="skip-sandbox" />
+            <span>Skip Docker sandbox test</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="run-btn" onclick="startRun()">Run check</button>
+        </div>
+      </div>
+
+      <div class="inline-err hidden" id="run-error"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1.5: LIVE EXECUTION PROGRESS                                -->
+    <!-- ================================================================ -->
+    <section class="hidden" id="view-running">
+      <div class="view-header">
+        <h2 class="view-title">Running verification</h2>
+        <p class="view-desc" id="running-sub">Executing compliance pipeline...</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-head-title">Live progress</span>
+          <span class="muted" id="running-elapsed">0.0s</span>
+        </div>
+        <pre class="code-box" id="live-log" style="margin:0; border:none; border-radius:0 0 var(--radius) var(--radius); min-height:120px"></pre>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: STRUCTURED REVIEW                                        -->
+    <!-- ================================================================ -->
+    <section class="hidden" id="view-review">
+      <div class="context-row">
+        <div class="mono" id="context-summary" style="color:var(--fg-secondary)"></div>
+        <div class="row">
+          <button type="button" class="btn btn-quiet" onclick="showView('select')">Change files</button>
+          <button type="button" class="btn btn-default" style="height:28px; font-size:12px" onclick="startRun()">Re-run check</button>
+        </div>
+      </div>
+
+      <div id="verdict-header" style="margin-bottom:14px"></div>
+
+      <div class="tabbar" role="tablist">
+        <button type="button" class="tab active" id="tabbtn-action" onclick="switchTab('action')">Action plan</button>
+        <button type="button" class="tab" id="tabbtn-sandbox" onclick="switchTab('sandbox')">Sandbox</button>
+        <button type="button" class="tab" id="tabbtn-rubric" onclick="switchTab('rubric')">Rubric rules</button>
+        <button type="button" class="tab" id="tabbtn-passed" onclick="switchTab('passed')">Passed</button>
+      </div>
+
+      <div id="tab-action"></div>
+      <div class="hidden" id="tab-sandbox"></div>
+      <div class="hidden" id="tab-rubric"></div>
+      <div class="hidden" id="tab-passed"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: EXPORT & SUMMARY                                         -->
+    <!-- ================================================================ -->
+    <section class="hidden" id="view-done"></section>
+  </main>
+
+  <!-- ================================================================== -->
+  <!-- DIRECTORY & PDF BROWSER MODAL (Scrollable + Instant Filter)        -->
+  <!-- ================================================================== -->
+  <div class="backdrop hidden" id="picker-backdrop" onclick="if(event.target===this)closePicker()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="picker-title">Select directory</h3>
+        <button type="button" class="btn btn-quiet" onclick="closePicker()">Close</button>
+      </div>
+
+      <div class="picker-grid">
+        <aside class="picker-places" id="picker-places"></aside>
+
+        <div class="picker-browser">
+          <div class="picker-toolbar">
+            <button type="button" class="btn btn-default" style="height:28px; padding:0 8px; font-size:12px" id="picker-up-btn" onclick="pickerGoUp()">Up</button>
+            <input type="text" id="picker-path-input" class="mono" onkeydown="if(event.key==='Enter')browsePath(this.value)" />
+            <input type="text" id="picker-filter" placeholder="Filter..." style="max-width:130px" oninput="renderPickerEntries()" />
+          </div>
+          <div class="picker-scroll" id="picker-list"></div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <span class="mono muted" id="picker-selected-label" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap"></span>
+        <div class="row">
+          <button type="button" class="btn btn-default" onclick="closePicker()">Cancel</button>
+          <button type="button" class="btn btn-primary" id="picker-confirm-btn" onclick="confirmPicker()">Select</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- SETTINGS & DOCTOR MODAL                                            -->
+  <!-- ================================================================== -->
+  <div class="backdrop hidden" id="settings-backdrop" onclick="if(event.target===this)closeSettings()">
+    <div class="modal" style="max-width:500px">
+      <div class="modal-head">
+        <h3>Settings &amp; diagnostics</h3>
+        <button type="button" class="btn btn-quiet" onclick="closeSettings()">Close</button>
+      </div>
+      <div style="padding:14px 16px; overflow-y:auto; display:grid; gap:14px">
+        <div>
+          <div class="field-label" style="margin-bottom:6px">Environment doctor</div>
+          <div class="panel"><ul class="divided-list" id="doctor-list"></ul></div>
+        </div>
+
+        <div>
+          <div class="field-label" style="margin-bottom:8px">Student profile &amp; LLM</div>
+          <div class="row" style="margin-bottom:8px">
+            <div style="flex:1; min-width:160px">
+              <label class="muted">Name</label>
+              <input type="text" id="cfg-name" placeholder="Ahmed Hassan" />
+            </div>
+            <div style="flex:1; min-width:160px">
+              <label class="muted">Student ID</label>
+              <input type="text" id="cfg-id" placeholder="2024-CS-64" />
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <div style="flex:1; min-width:130px">
+              <label class="muted">Provider</label>
+              <select id="cfg-provider">
+                <option value="gemini">Gemini</option>
+                <option value="groq">Groq</option>
+                <option value="ollama">Ollama</option>
+              </select>
+            </div>
+            <div style="flex:1.5; min-width:190px">
+              <label class="muted">Model</label>
+              <input type="text" id="cfg-model" class="mono" placeholder="gemini/gemini-3.5-flash-lite" />
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <label class="muted">API key (leave empty to keep current)</label>
+            <input type="password" id="cfg-key" placeholder="API key" />
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-primary" onclick="saveSettings()">Save</button>
+            <span class="muted" id="cfg-msg" style="color:var(--ok)"></span>
+          </div>
+        </div>
+
+        <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px">
+          <div>
+            <div class="field-label">Local SQLite memory</div>
+            <div class="muted" id="memory-stats"></div>
+          </div>
+          <button type="button" class="btn btn-default" style="height:28px; font-size:12px" onclick="clearMemory()">Clear memory</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
